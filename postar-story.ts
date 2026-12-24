@@ -1,4 +1,4 @@
-// Publica um Story por dia, com menções. Roda com Node 24, sem dependências.
+// Publica um Story por dia, sem menções. Roda com Node 24, sem dependências.
 import { readdirSync } from "node:fs";
 
 function env(nome: string): string {
@@ -13,10 +13,6 @@ const API = process.env.GRAPH_URL ??
 const IG_ID = env("IG_USER_ID");
 const TOKEN = env("IG_TOKEN");
 const BASE_FOTOS = env("BASE_FOTOS");
-const mencoes = env("MENCOES")
-  .split(/[\s,]+/)
-  .map((u) => u.replace(/^@/, ""))
-  .filter(Boolean);
 
 const dormir = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -29,12 +25,7 @@ async function chamar(metodo: "GET" | "POST", caminho: string, params: Record<st
     body: metodo === "POST" ? corpo : undefined,
   });
   const json: any = await resposta.json();
-  if (!resposta.ok) {
-    // O repositório é público: esconde os @ antes de escrever no log.
-    let texto = JSON.stringify(json.error ?? json);
-    for (const u of mencoes) texto = texto.replaceAll(u, "***");
-    throw new Error(`Erro da API: ${texto}`);
-  }
+  if (!resposta.ok) throw new Error(`Erro da API: ${JSON.stringify(json.error ?? json)}`);
   return json;
 }
 
@@ -43,12 +34,11 @@ const fotos = readdirSync("fotos").filter((f) => /\.jpe?g$/i.test(f)).sort();
 if (!fotos.length) throw new Error("Coloque pelo menos um .jpg na pasta fotos/");
 const dia = Math.floor((Date.now() - 3 * 3600_000) / 86_400_000); // dia em Brasília
 const foto = fotos[dia % fotos.length];
-console.log(`Foto de hoje: ${foto} | ${mencoes.length} menções`);
+console.log(`Foto de hoje: ${foto}`);
 
 const { id: container } = await chamar("POST", `${IG_ID}/media`, {
   media_type: "STORIES",
   image_url: `${BASE_FOTOS}/${encodeURIComponent(foto)}`,
-  user_tags: JSON.stringify(mencoes.map((username) => ({ username }))),
 });
 
 let status = "";
