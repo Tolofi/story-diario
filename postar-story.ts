@@ -29,7 +29,12 @@ async function chamar(metodo: "GET" | "POST", caminho: string, params: Record<st
     body: metodo === "POST" ? corpo : undefined,
   });
   const json: any = await resposta.json();
-  if (!resposta.ok) throw new Error(`Erro da API: ${JSON.stringify(json.error ?? json)}`);
+  if (!resposta.ok) {
+    // O repositório é público: esconde os @ antes de escrever no log.
+    let texto = JSON.stringify(json.error ?? json);
+    for (const u of mencoes) texto = texto.replaceAll(u, "***");
+    throw new Error(`Erro da API: ${texto}`);
+  }
   return json;
 }
 
