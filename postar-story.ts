@@ -7,7 +7,9 @@ function env(nome: string): string {
   return valor;
 }
 
-const API = process.env.GRAPH_URL ?? "https://graph.facebook.com/v27.0";
+// Token "IG..." vem do login do Instagram (sem Página); "EAA..." vem do login do Facebook.
+const API = process.env.GRAPH_URL ??
+  `https://graph.${process.env.IG_TOKEN?.trim().startsWith("IG") ? "instagram" : "facebook"}.com/v27.0`;
 const IG_ID = env("IG_USER_ID");
 const TOKEN = env("IG_TOKEN");
 const BASE_FOTOS = env("BASE_FOTOS");
